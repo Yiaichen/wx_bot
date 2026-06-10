@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 机器人管理面板</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, "Microsoft YaHei", sans-serif; background: #f0f2f5; color: #333; min-height: 100vh; }
+.header { background: #1a1a2e; color: #fff; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+.header h1 { font-size: 20px; font-weight: 600; }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.status-dot.on { background: #52c41a; box-shadow: 0 0 6px #52c41a; }
+.status-dot.off { background: #ff4d4f; }
+.container { max-width: 900px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+.card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.card h2 { font-size: 16px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; color: #1a1a2e; }
+.row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+label { font-size: 14px; color: #666; min-width: 80px; }
+input[type="text"] { flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; outline: none; }
+input[type="text"]:focus { border-color: #4096ff; box-shadow: 0 0 0 2px rgba(64,150,255,0.1); }
+button { padding: 8px 16px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: #4096ff; color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #1677ff; }
+.btn-danger { background: #ff4d4f; color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #cf1322; }
+.btn-success { background: #52c41a; color: #fff; }
+.btn-success:hover:not(:disabled) { background: #389e0d; }
+.btn-default { background: #f5f5f5; color: #333; border: 1px solid #d9d9d9; }
+.btn-default:hover:not(:disabled) { color: #4096ff; border-color: #4096ff; }
+.online-badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; }
+.online-badge.on { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+.online-badge.off { background: #fff2f0; color: #ff4d4f; border: 1px solid #ffccc7; }
+.qr-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; justify-content: center; align-items: center; }
+.qr-modal.show { display: flex; }
+.qr-box { background: #fff; border-radius: 12px; padding: 24px; text-align: center; max-width: 360px; }
+.qr-box h3 { margin-bottom: 16px; }
+.qr-box img { max-width: 260px; margin-bottom: 16px; border: 1px solid #eee; }
+.qr-box p { font-size: 13px; color: #999; margin-bottom: 12px; }
+.persona-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.persona-card { padding: 10px 8px; border: 2px solid #f0f0f0; border-radius: 8px; text-align: center; cursor: pointer; transition: all 0.2s; font-size: 13px; }
+.persona-card:hover { border-color: #4096ff; }
+.persona-card.active { border-color: #4096ff; background: #e6f4ff; color: #1677ff; font-weight: 600; }
+.log-box { background: #1a1a2e; border-radius: 6px; padding: 12px; max-height: 260px; overflow-y: auto; font-family: "Consolas", monospace; font-size: 12px; line-height: 1.8; color: #b0b0b0; }
+.log-box::-webkit-scrollbar { width: 6px; }
+.log-box::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+.log-info { color: #91d5ff; }
+.log-warning { color: #ffc53d; }
+.log-error { color: #ff7875; }
+.bot-status { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="header">
+    <h1>AI 机器人管理面板</h1>
+    <div><span class="status-dot off" id="headerDot"></span><span id="headerStatus">已停止</span></div>
+</div>
+<div class="container">
+    <!-- 设备管理 -->
+    <div class="card">
+        <h2>设备管理</h2>
+        <div class="row">
+            <label>API Key</label>
+            <input type="text" id="apiKey" placeholder="点击创建设备自动填入">
+            <button class="btn-primary" onclick="createDevice()">创建设备</button>
+        </div>
+        <div class="row">
+            <label>账号状态</label>
+            <span class="online-badge off" id="onlineBadge">未检测</span>
+            <button class="btn-default" onclick="checkStatus()">检查状态</button>
+            <button class="btn-primary" id="btnLogin" onclick="showQRCode()">登录</button>
+            <button class="btn-danger" id="btnLogout" onclick="doLogout()" style="display:none">退出登录</button>
+        </div>
+    </div>
+
+    <!-- 机器人控制 -->
+    <div class="card">
+        <h2>机器人控制</h2>
+        <div class="bot-status">
+            <span class="status-dot off" id="botDot"></span>
+            <span id="botStatusText">已停止</span>
+        </div>
+        <div class="row">
+            <button class="btn-success" id="btnStart" onclick="startBot()" disabled>启动机器人</button>
+            <button class="btn-danger" id="btnStop" onclick="stopBot()" disabled>停止机器人</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+            <label>群聊回复</label>
+            <button class="btn-primary" id="btnModeAll" onclick="setReplyMode('all')">所有消息回复</button>
+            <button class="btn-default" id="btnModeAt" onclick="setReplyMode('at')">被@才回复</button>
+        </div>
+    </div>
+
+    <!-- 配置 -->
+    <div class="card">
+        <h2>模型配置</h2>
+        <div class="row">
+            <label>LLM API</label>
+            <input type="text" id="llmUrl" placeholder="LLM 接口地址">
+        </div>
+        <div class="row">
+            <label>API Key</label>
+            <input type="text" id="llmApiKey" placeholder="LLM API Key">
+        </div>
+        <div class="row">
+            <label>模型</label>
+            <input type="text" id="llmModel" placeholder="模型名称">
+        </div>
+        <div class="row">
+            <button class="btn-primary" onclick="saveConfig()">保存配置</button>
+        </div>
+    </div>
+
+    <!-- 人设 -->
+    <div class="card">
+        <h2>人设选择</h2>
+        <div class="persona-grid" id="personaGrid"></div>
+    </div>
+
+    <!-- 日志 -->
+    <div class="card">
+        <h2>运行日志</h2>
+        <div class="log-box" id="logBox">等待启动...</div>
+    </div>
+</div>
+
+<!-- 二维码弹窗 -->
+<div class="qr-modal" id="qrModal">
+    <div class="qr-box">
+        <h3>微信扫码登录</h3>
+        <p>请使用微信扫描下方二维码</p>
+        <img id="qrImg" src="" alt="二维码">
+        <br>
+        <button class="btn-default" onclick="closeQR()">关闭</button>
+    </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let isOnline = false;
+let botRunning = false;
+let selectedPersona = '';
+let pollTimer = null;
+
+// 人设列表
+const personas = ['毒舌直爽','温柔体贴','专业严谨','幽默搞笑','高冷傲娇','二次元少女'];
+function renderPersonas() {
+    const grid = $('personaGrid');
+    grid.innerHTML = personas.map(p =>
+        `<div class="persona-card${p === selectedPersona ? ' active' : ''}" onclick="selectPersona('${p}', this)">${p}</div>`
+    ).join('');
+}
+function selectPersona(name, el) {
+    selectedPersona = name;
+    document.querySelectorAll('.persona-card').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    // 点击即保存，立即生效
+    api('/api/config', 'POST', { persona: name });
+}
+
+// 创建设备
+async function createDevice() {
+    const res = await api('/api/create-device', 'POST');
+    if (res.success) {
+        $('apiKey').value = res.api_key;
+        checkStatus();
+    } else {
+        alert(res.error || '创建失败');
+    }
+}
+
+// 检查状态
+async function checkStatus() {
+    const key = $('apiKey').value;
+    const res = await api(`/api/check-status?api_key=${encodeURIComponent(key)}`);
+    if (res.success) {
+        isOnline = res.online;
+        const badge = $('onlineBadge');
+        badge.textContent = isOnline ? '在线' : '离线';
+        badge.className = 'online-badge ' + (isOnline ? 'on' : 'off');
+        $('btnLogin').style.display = isOnline ? 'none' : '';
+        $('btnLogout').style.display = isOnline ? '' : 'none';
+        updateBotButtons();
+    } else if (res.error) {
+        $('onlineBadge').textContent = '未检测';
+        $('onlineBadge').className = 'online-badge off';
+        isOnline = false;
+        updateBotButtons();
+    }
+}
+
+// 获取二维码
+async function showQRCode() {
+    const key = $('apiKey').value;
+    const res = await api('/api/get-qrcode', 'POST', { api_key: key });
+    if (res.success) {
+        $('qrImg').src = res.qr_url;
+        $('qrModal').classList.add('show');
+        // 轮询检查是否已登录
+        startPoll();
+    } else {
+        alert(res.error || '获取二维码失败');
+    }
+}
+
+function closeQR() {
+    $('qrModal').classList.remove('show');
+    stopPoll();
+}
+
+function startPoll() {
+    stopPoll();
+    pollTimer = setInterval(async () => {
+        const key = $('apiKey').value;
+        const res = await api(`/api/check-status?api_key=${encodeURIComponent(key)}`);
+        if (res.success && res.online) {
+            closeQR();
+            checkStatus();
+        }
+    }, 3000);
+}
+
+function stopPoll() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+// 退出登录
+async function doLogout() {
+    if (!confirm('确定退出登录？')) return;
+    const key = $('apiKey').value;
+    const res = await api('/api/logout', 'POST', { api_key: key });
+    if (res.success) {
+        isOnline = false;
+        checkStatus();
+    } else {
+        alert(res.error || '退出失败');
+    }
+}
+
+// 启动机器人
+async function startBot() {
+    const key = $('apiKey').value;
+    const res = await api('/api/start-bot', 'POST', { api_key: key });
+    if (res.success) {
+        botRunning = true;
+        updateBotButtons();
+    } else {
+        alert(res.error || '启动失败');
+    }
+}
+
+// 停止机器人
+async function stopBot() {
+    const res = await api('/api/stop-bot', 'POST');
+    if (res.success) {
+        botRunning = false;
+        updateBotButtons();
+    }
+}
+
+function updateBotButtons() {
+    $('btnStart').disabled = botRunning || !isOnline;
+    $('btnStop').disabled = !botRunning;
+    const dot = $('headerDot');
+    const text = $('headerStatus');
+    const botDot = $('botDot');
+    const botText = $('botStatusText');
+    if (botRunning) {
+        dot.className = 'status-dot on'; text.textContent = '运行中';
+        botDot.className = 'status-dot on'; botText.textContent = '运行中';
+    } else {
+        dot.className = 'status-dot off'; text.textContent = '已停止';
+        botDot.className = 'status-dot off'; botText.textContent = '已停止';
+    }
+}
+
+// 配置
+async function loadConfig() {
+    const res = await api('/api/config');
+    if (res.api_key) $('apiKey').value = res.api_key;
+    if (res.llm_url) $('llmUrl').value = res.llm_url;
+    if (res.llm_api_key) $('llmApiKey').value = res.llm_api_key;
+    if (res.llm_model) $('llmModel').value = res.llm_model;
+    if (res.persona) { selectedPersona = res.persona; renderPersonas(); }
+    if (res.group_reply_mode) updateModeButtons(res.group_reply_mode);
+}
+
+async function saveConfig() {
+    const data = {
+        llm_url: $('llmUrl').value,
+        llm_api_key: $('llmApiKey').value,
+        llm_model: $('llmModel').value,
+    };
+    const res = await api('/api/config', 'POST', data);
+    alert(res.success ? '保存成功' : '保存失败');
+}
+
+function updateModeButtons(mode) {
+    $('btnModeAll').className = mode === 'all' ? 'btn-primary' : 'btn-default';
+    $('btnModeAt').className = mode === 'at' ? 'btn-primary' : 'btn-default';
+}
+
+async function setReplyMode(mode) {
+    updateModeButtons(mode);
+    await api('/api/config', 'POST', { group_reply_mode: mode });
+}
+
+// 日志轮询
+async function pollLogs() {
+    const res = await api('/api/bot-status');
+    botRunning = res.running;
+    updateBotButtons();
+    const box = $('logBox');
+    if (res.logs && res.logs.length > 0) {
+        const html = res.logs.map(l => {
+            let cls = 'log-info';
+            if (l.includes('[WARNING]')) cls = 'log-warning';
+            else if (l.includes('[ERROR]')) cls = 'log-error';
+            return `<div class="${cls}">${esc(l)}</div>`;
+        }).join('');
+        box.innerHTML = html;
+        box.scrollTop = box.scrollHeight;
+    }
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+async function api(url, method = 'GET', body = null) {
+    try {
+        const opts = { method, headers: { 'Content-Type': 'application/json' } };
+        if (body) opts.body = JSON.stringify(body);
+        const r = await fetch(url, opts);
+        return await r.json();
+    } catch (e) { return { success: false, error: e.message }; }
+}
+
+// 初始化
+loadConfig();
+setInterval(pollLogs, 2000);
+pollLogs();
+</script>
+</body>
+</html>

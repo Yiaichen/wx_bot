@@ -1,0 +1,34 @@
+# API 调试上下文
+
+## 1. 请求 (cURL)
+```bash
+curl --location --request POST 'http://localhost:8099/message/SendTextMessage?key=HB7QWb8B7FeY' \
+--header 'User-Agent: Apifox/1.0.0 (https://apifox.com)' \
+--header 'Content-Type: application/json' \
+--header 'Accept: */*' \
+--header 'Host: localhost:8099' \
+--header 'Connection: keep-alive' \
+--data-raw '{
+    "MsgItem": [
+        {
+            "TextContent": "群聊发送信息",
+            "ToUserName": "50297601740@chatroom"
+        }
+    ]
+}'
+```
+
+## 2. 响应
+状态: 200 OK
+时间: 167ms
+Headers:
+```yaml
+Content-Type: application/json; charset=utf-8
+Date: Sat, 06 Jun 2026 13:34:34 GMT
+Content-Length: 380
+```
+
+Body:
+```json
+{"Code":200,"Data":[{"isSendSuccess":true,"resp":{"base_response":{"ret":0,"errMsg":{}},"count":1,"chat_send_ret_list":[{"ret":0,"toUserName":{"str":"50297601740@chatroom"},"msgId":0,"clientMsgId":3775115245,"createTime":1780752874,"serverTime":1780752875,"type":1,"newMsgId":2468273940777047303}]},"textContent":"xixi","toUSerName":"50297601740@chatroom"}],"Text":"","Data62":""}
+```

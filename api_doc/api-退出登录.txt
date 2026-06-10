@@ -1,0 +1,25 @@
+# API 调试上下文
+
+## 1. 请求 (cURL)
+```bash
+curl --location --request GET 'http://localhost:8099/login/LogOut?key=HB7QWb8B7FeY' \
+--header 'User-Agent: Apifox/1.0.0 (https://apifox.com)' \
+--header 'Accept: */*' \
+--header 'Host: localhost:8099' \
+--header 'Connection: keep-alive'
+```
+
+## 2. 响应
+状态: 200 OK
+时间: 90ms
+Headers:
+```yaml
+Content-Type: application/json; charset=utf-8
+Date: Sun, 07 Jun 2026 03:59:06 GMT
+Content-Length: 59
+```
+
+Body:
+```json
+{"Code":200,"Data":{},"Text":"退出成功！","Data62":""}
+```

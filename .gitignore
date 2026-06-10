@@ -1,0 +1,23 @@
+# IDE
+.idea/
+.vscode/
+
+# Claude Code
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Config with sensitive data
+config.json
+
+# OS
+Thumbs.db
+.DS_Store
