@@ -1,0 +1,8 @@
+{
+  "api_key": "",
+  "llm_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+  "llm_api_key": "",
+  "llm_model": "qwen3.6-flash",
+  "persona": "毒舌直爽",
+  "group_reply_mode": "at"
+}

@@ -15,9 +15,6 @@ build/
 .venv/
 venv/
 
-# Config with sensitive data
-config.json
-
 # OS
 Thumbs.db
 .DS_Store
