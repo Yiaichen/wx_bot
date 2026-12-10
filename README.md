@@ -4,8 +4,11 @@
 
 ![img.png](img.png)
 
-如果需要ipad协议的api可以联系我：
+如果需要ipad协议的api可以访问：
+api：https://wechat.baoyiyi.com/docs
+文档：https://my.feishu.cn/wiki/Ibscw44sPiwwv9khiLycQbWFnhh?from=from_copylink
 
+也可以联系我：
 <img width="300" height="300" alt="image" src="https://github.com/user-attachments/assets/6bfe9431-a539-4839-824f-6a6e8fe16647" />
 
 ## ✨ 功能特性
